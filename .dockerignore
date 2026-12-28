@@ -1,0 +1,23 @@
+# .NET build artifacts (prevent Windows obj/bin from breaking Linux container restore)
+**/bin/
+**/obj/
+*.user
+*.suo
+
+# Node / Frontend
+**/node_modules/
+**/dist/
+**/.vite/
+
+# Local runtime data & secrets
+data/
+**/data/
+.env
+*.db
+*.db-shm
+*.db-wal
+
+# VCS & local design exports
+.git/
+.github/
+img/

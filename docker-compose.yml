@@ -1,0 +1,70 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: diffractobase-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-diffractobase}
+      POSTGRES_USER: ${POSTGRES_USER:-diffractobase}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-diffractobase} -d ${POSTGRES_DB:-diffractobase}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: diffractobase-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      Database__Provider: Postgres
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-diffractobase};Username=${POSTGRES_USER:-diffractobase};Password=${POSTGRES_PASSWORD}
+      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?JWT_SIGNING_KEY is required}
+      SEED_ADMIN_USER: ${SEED_ADMIN_USER:-admin}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?SEED_ADMIN_PASSWORD is required}
+      Auth__CookieSecure: ${AUTH_COOKIE_SECURE:-false}
+      Storage__DataRoot: /app/data
+      Storage__GlbPath: /app/data/assets/glb
+      Storage__DocumentsPath: /app/data/documents
+      Storage__UpdatesPath: /app/data/updates
+      Storage__BackupPath: /app/data/backups
+      Storage__LogPath: /app/data/logs
+      Storage__MaxGlbSizeMb: ${MAX_GLB_SIZE_MB:-250}
+    volumes:
+      - diffractobase_data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: diffractobase-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8080}:80"
+    volumes:
+      - diffractobase_data:/app/data:ro
+
+volumes:
+  postgres_data:
+    name: diffractobase_postgres_data
+  diffractobase_data:
+    name: diffractobase_data

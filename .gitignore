@@ -1,0 +1,30 @@
+# Secrets & environment
+.env
+.env.local
+.env.*.local
+
+# .NET build artifacts
+**/bin/
+**/obj/
+*.user
+*.suo
+.vs/
+
+# Node / Frontend
+**/node_modules/
+**/dist/
+**/.vite/
+npm-debug.log*
+
+# Local runtime data, databases, logs & update archives
+data/
+**/data/
+*.db
+*.db-shm
+*.db-wal
+*.zip
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

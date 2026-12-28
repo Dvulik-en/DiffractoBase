@@ -1,0 +1,32 @@
+FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+WORKDIR /src
+
+COPY backend/DiffractoBase.Api/DiffractoBase.Api.csproj backend/DiffractoBase.Api/
+RUN dotnet restore backend/DiffractoBase.Api/DiffractoBase.Api.csproj
+
+COPY backend/ backend/
+RUN dotnet publish backend/DiffractoBase.Api/DiffractoBase.Api.csproj -c Release -o /app/publish --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS runtime
+WORKDIR /app
+
+# Install curl for container healthcheck & create writable data directories
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /app/data/db /app/data/assets/glb /app/data/documents /app/data/updates /app/data/backups /app/data/logs \
+    && adduser --disabled-password --gecos "" appuser \
+    && chown -R appuser:appuser /app/data
+
+COPY --from=build /app/publish .
+
+ENV ASPNETCORE_URLS=http://+:8080 \
+    DOTNET_RUNNING_IN_CONTAINER=true
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=4 \
+  CMD curl -fsS http://localhost:8080/health || exit 1
+
+USER appuser
+ENTRYPOINT ["dotnet", "DiffractoBase.Api.dll"]
