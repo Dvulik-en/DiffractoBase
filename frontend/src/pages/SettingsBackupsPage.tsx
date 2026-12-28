@@ -445,12 +445,23 @@ export const SettingsBackupsPage: React.FC = () => {
               <tbody className="divide-y divide-[#6F8F7D]/10">
                 {runs.map((r) => (
                   <tr key={r.id}>
-                    <td className="py-2.5 px-4 font-mono text-[#222926]">{r.fileName}</td>
-                    <td className="py-2.5 px-3 text-[#6B7670]">{r.kind === 'database' ? 'SQLite' : 'GLB ZIP'}</td>
-                    <td className="py-2.5 px-3 text-[#3F4A45]">{formatDateTimeRu(r.finishedAtUtc)} ({r.trigger})</td>
-                    <td className="py-2.5 px-3 tabular-nums">{formatBytes(r.sizeBytes)}</td>
+                    <td className="py-2.5 px-4 font-mono text-[#3d3f40]">
+                      <div>{r.fileName}</div>
+                      {r.errorMessage && (
+                        <div className="font-sans text-[11px] text-[#7d8184] mt-0.5">{r.errorMessage}</div>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-3 text-[#7d8184]">
+                      {r.kind === 'database'
+                        ? r.fileName.startsWith('postgres_')
+                          ? 'PostgreSQL'
+                          : 'SQLite'
+                        : 'Файлы'}
+                    </td>
+                    <td className="py-2.5 px-3 text-[#5a5a5a]">{formatDateTimeRu(r.finishedAtUtc)} ({r.trigger})</td>
+                    <td className="py-2.5 px-3 tabular-nums">{r.sizeBytes > 0 ? formatBytes(r.sizeBytes) : '—'}</td>
                     <td className="py-2.5 px-3">
-                      <span className={`px-2 py-0.5 rounded-full ${r.status === 'success' ? 'bg-[#6F8F7D]/20 text-[#36473E]' : 'bg-[#B56565]/18 text-[#7A3535]'}`}>
+                      <span className={`px-2 py-0.5 rounded-full ${r.status === 'success' ? 'bg-[#93B1A2]/25 text-[#3d3f40]' : 'bg-[#B56565]/18 text-[#7A3535]'}`}>
                         {r.status === 'success' ? 'Успешно' : 'Ошибка'}
                       </span>
                     </td>

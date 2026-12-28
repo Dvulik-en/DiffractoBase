@@ -26,9 +26,6 @@ export default defineConfig({
           if (id.includes('node_modules/pdfjs-dist')) {
             return 'pdf-vendor';
           }
-          if (id.includes('node_modules/three')) {
-            return 'three-vendor';
-          }
           if (id.includes('node_modules/qrcode')) {
             return 'qr-vendor';
           }
