@@ -38,16 +38,31 @@ export const UpdateBanner: React.FC = () => {
     return () => window.clearInterval(id);
   }, [banner?.isPending, banner?.scheduledApplyAtUtc]);
 
-  // Poll /api/health while restarting, reload automatically when service returns
+  // Poll /api/health & update-banner while restarting; reload once down->up OR once pending clears
   useEffect(() => {
     if (!restarting) return;
     let sawDown = false;
+    let ticks = 0;
     const poll = window.setInterval(async () => {
+      ticks++;
       try {
         const res = await fetch('/api/health', { cache: 'no-store' });
-        if (res.ok && sawDown) {
+        if (!res.ok) {
+          sawDown = true;
+          return;
+        }
+        if (sawDown) {
           window.clearInterval(poll);
           window.location.reload();
+          return;
+        }
+        // Fallback: if watcher finished fast between polls and cleared pending state, reload!
+        if (ticks >= 3) {
+          const b = await systemUpdateApi.getBanner().catch(() => null);
+          if (b && !b.isPending) {
+            window.clearInterval(poll);
+            window.location.reload();
+          }
         }
       } catch {
         sawDown = true;

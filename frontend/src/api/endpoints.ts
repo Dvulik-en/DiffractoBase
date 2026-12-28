@@ -234,6 +234,7 @@ export const systemUpdateApi = {
   saveSettings: (payload: {
     autoCheckEnabled: boolean;
     autoApplyOnPush: boolean;
+    repoUrl?: string;
     repoBranch: string;
     checkIntervalHours: number;
     webhookUrl?: string | null;

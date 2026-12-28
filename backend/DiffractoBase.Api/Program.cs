@@ -286,6 +286,7 @@ static async Task EnsureSqliteColumnsAsync(AppDbContext db, Microsoft.Extensions
         );
         """);
 
+    await EnsureColumnAsync("UpdateSettings", "RepoUrl", "TEXT NOT NULL DEFAULT 'https://github.com/Dvulik-en/DiffractoBase'");
     await EnsureColumnAsync("UpdateSettings", "PendingVersion", "TEXT NULL");
     await EnsureColumnAsync("UpdateSettings", "PendingFileName", "TEXT NULL");
     await EnsureColumnAsync("UpdateSettings", "ScheduledApplyAtUtc", "TEXT NULL");

@@ -43,9 +43,9 @@ print(max(0, diff))
     unzip -o "$TMP_DIR/pending.zip" -d "$PROJECT_DIR"
     rm -rf "$TMP_DIR"
 
-    echo "==> Rebuilding and restarting containers..."
+    echo "==> Rebuilding and force-restarting containers..."
     cd "$PROJECT_DIR"
-    docker compose up -d --build
+    docker compose up -d --build --force-recreate
 
     echo "==> Update applied successfully!"
   fi

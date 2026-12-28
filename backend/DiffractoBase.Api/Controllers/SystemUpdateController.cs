@@ -13,6 +13,7 @@ namespace DiffractoBase.Api.Controllers;
 public record UpdateSettingDto(
     bool AutoCheckEnabled,
     bool AutoApplyOnPush,
+    string RepoUrl,
     string RepoBranch,
     int CheckIntervalHours,
     string? WebhookUrl,
@@ -28,6 +29,7 @@ public record UpdateSettingDto(
 public record UpdateSettingSaveRequest(
     bool AutoCheckEnabled,
     bool AutoApplyOnPush,
+    string? RepoUrl,
     string RepoBranch,
     int CheckIntervalHours,
     string? WebhookUrl
@@ -117,6 +119,9 @@ public class SystemUpdateController(
         var s = await EnsureSettingAsync(ct);
         s.AutoCheckEnabled = req.AutoCheckEnabled;
         s.AutoApplyOnPush = req.AutoApplyOnPush;
+        s.RepoUrl = string.IsNullOrWhiteSpace(req.RepoUrl)
+            ? "https://github.com/Dvulik-en/DiffractoBase"
+            : req.RepoUrl.Trim().TrimEnd('/');
         s.RepoBranch = string.IsNullOrWhiteSpace(req.RepoBranch) ? "main" : req.RepoBranch.Trim();
         s.CheckIntervalHours = Math.Clamp(req.CheckIntervalHours, 1, 168);
         s.WebhookUrl = string.IsNullOrWhiteSpace(req.WebhookUrl) ? null : req.WebhookUrl.Trim();
@@ -135,13 +140,51 @@ public class SystemUpdateController(
         var s = await EnsureSettingAsync(ct);
         s.CurrentVersion = CurrentAppVersion;
         s.LastCheckedAtUtc = DateTime.UtcNow;
-        s.LastStatus = !string.IsNullOrWhiteSpace(s.WebhookUrl)
-            ? $"Актуальная версия v{CurrentAppVersion} (ветка {s.RepoBranch}). Webhook настроен."
-            : $"Актуальная версия v{CurrentAppVersion} (ветка {s.RepoBranch}). Готово к загрузке .zip-архива.";
+
+        var repoUrl = string.IsNullOrWhiteSpace(s.RepoUrl)
+            ? "https://github.com/Dvulik-en/DiffractoBase"
+            : s.RepoUrl.Trim().TrimEnd('/').Replace(".git", "", StringComparison.OrdinalIgnoreCase);
+
+        string statusMsg;
+        try
+        {
+            if (repoUrl.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
+            {
+                var ownerRepo = repoUrl["https://github.com/".Length..];
+                var rawUrl = $"https://raw.githubusercontent.com/{ownerRepo}/{s.RepoBranch}/version.json";
+                using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(6) };
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("DiffractoBase/1.1.0");
+                var resp = await http.GetAsync(rawUrl, ct);
+                if (resp.IsSuccessStatusCode)
+                {
+                    var json = await resp.Content.ReadAsStringAsync(ct);
+                    using var doc = JsonDocument.Parse(json);
+                    var remoteVersion = doc.RootElement.TryGetProperty("version", out var v) ? v.GetString() : null;
+                    if (!string.IsNullOrWhiteSpace(remoteVersion) && remoteVersion != CurrentAppVersion)
+                        statusMsg = $"Доступно обновление на GitHub: v{remoteVersion} (текущая: v{CurrentAppVersion}).";
+                    else
+                        statusMsg = $"Установлена актуальная версия v{CurrentAppVersion} (ветка {s.RepoBranch}, GitHub проверен).";
+                }
+                else
+                {
+                    statusMsg = $"Текущая версия v{CurrentAppVersion}. GitHub ответил {(int)resp.StatusCode} (возможно, приватный репозиторий).";
+                }
+            }
+            else
+            {
+                statusMsg = $"Актуальная версия v{CurrentAppVersion} (ветка {s.RepoBranch}).";
+            }
+        }
+        catch
+        {
+            statusMsg = $"Текущая версия v{CurrentAppVersion}. Нет доступа к GitHub из контейнера — используйте загрузку .zip.";
+        }
+
+        s.LastStatus = statusMsg;
         s.UpdatedAtUtc = DateTime.UtcNow;
 
         await db.SaveChangesAsync(ct);
-        await auditService.LogAsync("SystemUpdate", "check", "CheckUpdate", after: new { s.RepoBranch, CurrentVersion = CurrentAppVersion }, ct: ct);
+        await auditService.LogAsync("SystemUpdate", "check", "CheckUpdate", after: new { s.RepoUrl, s.RepoBranch, CurrentVersion = CurrentAppVersion, statusMsg }, ct: ct);
 
         return Ok(ToDto(s));
     }
@@ -271,7 +314,7 @@ public class SystemUpdateController(
     }
 
     private static UpdateSettingDto ToDto(UpdateSetting s) => new(
-        s.AutoCheckEnabled, s.AutoApplyOnPush, s.RepoBranch, s.CheckIntervalHours,
+        s.AutoCheckEnabled, s.AutoApplyOnPush, s.RepoUrl, s.RepoBranch, s.CheckIntervalHours,
         s.WebhookUrl, CurrentAppVersion, s.LastCheckedAtUtc, s.LastStatus,
         s.PendingVersion, s.PendingFileName, s.ScheduledApplyAtUtc, s.UpdatedAtUtc);
 }

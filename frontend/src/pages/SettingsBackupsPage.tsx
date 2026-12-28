@@ -29,6 +29,7 @@ export const SettingsBackupsPage: React.FC = () => {
   // CI/CD auto-update state
   const [ciAutoCheck, setCiAutoCheck] = useState(true);
   const [ciAutoApply, setCiAutoApply] = useState(false);
+  const [ciRepoUrl, setCiRepoUrl] = useState('https://github.com/Dvulik-en/DiffractoBase');
   const [ciBranch, setCiBranch] = useState('main');
   const [ciInterval, setCiInterval] = useState(6);
   const [ciWebhook, setCiWebhook] = useState('');
@@ -56,6 +57,7 @@ export const SettingsBackupsPage: React.FC = () => {
     if (updateCfg) {
       setCiAutoCheck(updateCfg.autoCheckEnabled);
       setCiAutoApply(updateCfg.autoApplyOnPush);
+      setCiRepoUrl(updateCfg.repoUrl || 'https://github.com/Dvulik-en/DiffractoBase');
       setCiBranch(updateCfg.repoBranch);
       setCiInterval(updateCfg.checkIntervalHours);
       setCiWebhook(updateCfg.webhookUrl ?? '');
@@ -220,6 +222,15 @@ export const SettingsBackupsPage: React.FC = () => {
                 <input type="checkbox" checked={ciAutoApply} onChange={(e) => setCiAutoApply(e.target.checked)} className="accent-[#7B9E8B]" />
                 Автообновление при push в ветку (через webhook)
               </label>
+              <div className="md:col-span-3">
+                <label className="block text-xs text-[#7d8184] mb-1">Репозиторий GitHub</label>
+                <input
+                  value={ciRepoUrl}
+                  onChange={(e) => setCiRepoUrl(e.target.value)}
+                  placeholder="https://github.com/Dvulik-en/DiffractoBase"
+                  className="glass-input w-full rounded-xl px-3 py-2 text-sm font-mono"
+                />
+              </div>
               <div>
                 <label className="block text-xs text-[#7d8184] mb-1">Ветка репозитория</label>
                 <input value={ciBranch} onChange={(e) => setCiBranch(e.target.value)} placeholder="main" className="glass-input w-full rounded-xl px-3 py-2 text-sm font-mono" />
@@ -236,6 +247,7 @@ export const SettingsBackupsPage: React.FC = () => {
                       await systemUpdateApi.saveSettings({
                         autoCheckEnabled: ciAutoCheck,
                         autoApplyOnPush: ciAutoApply,
+                        repoUrl: ciRepoUrl.trim() || 'https://github.com/Dvulik-en/DiffractoBase',
                         repoBranch: ciBranch.trim() || 'main',
                         checkIntervalHours: ciInterval,
                         webhookUrl: ciWebhook.trim() || null,

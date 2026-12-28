@@ -37,9 +37,9 @@ while ($true) {
         Expand-Archive -Path $tmpZip -DestinationPath $ProjectDir -Force
         Remove-Item -Recurse -Force $tmpDir
 
-        Write-Host "==> Rebuilding and restarting containers..." -ForegroundColor Cyan
+        Write-Host "==> Rebuilding and force-restarting containers..." -ForegroundColor Cyan
         Push-Location $ProjectDir
-        docker compose up -d --build
+        docker compose up -d --build --force-recreate
         Pop-Location
 
         Write-Host "==> Update applied successfully!" -ForegroundColor Green

@@ -293,6 +293,7 @@ export interface ImportResult {
 export interface UpdateSetting {
   autoCheckEnabled: boolean;
   autoApplyOnPush: boolean;
+  repoUrl: string;
   repoBranch: string;
   checkIntervalHours: number;
   webhookUrl?: string | null;

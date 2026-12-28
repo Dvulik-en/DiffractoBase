@@ -59,6 +59,7 @@ public class UpdateSetting
     public int Id { get; set; } = 1;
     public bool AutoCheckEnabled { get; set; } = true;
     public bool AutoApplyOnPush { get; set; }
+    public string RepoUrl { get; set; } = "https://github.com/Dvulik-en/DiffractoBase";
     public string RepoBranch { get; set; } = "main";
     public int CheckIntervalHours { get; set; } = 6;
     public string? WebhookUrl { get; set; }
