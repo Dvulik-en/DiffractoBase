@@ -63,7 +63,7 @@ public class UpdateSetting
     public string RepoBranch { get; set; } = "main";
     public int CheckIntervalHours { get; set; } = 6;
     public string? WebhookUrl { get; set; }
-    public string CurrentVersion { get; set; } = "1.1.0";
+    public string CurrentVersion { get; set; } = "1.2.0";
     public DateTime? LastCheckedAtUtc { get; set; }
     public string LastStatus { get; set; } = "Ожидание проверки";
     public string? PendingVersion { get; set; }

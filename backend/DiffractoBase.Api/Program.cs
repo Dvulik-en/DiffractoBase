@@ -276,7 +276,7 @@ static async Task EnsureSqliteColumnsAsync(AppDbContext db, Microsoft.Extensions
             "RepoBranch" TEXT NOT NULL DEFAULT 'main',
             "CheckIntervalHours" INTEGER NOT NULL DEFAULT 6,
             "WebhookUrl" TEXT NULL,
-            "CurrentVersion" TEXT NOT NULL DEFAULT '1.1.0',
+            "CurrentVersion" TEXT NOT NULL DEFAULT '1.2.0',
             "LastCheckedAtUtc" TEXT NULL,
             "LastStatus" TEXT NOT NULL DEFAULT 'Ожидание проверки',
             "PendingVersion" TEXT NULL,

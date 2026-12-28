@@ -51,7 +51,7 @@ public class SystemUpdateController(
     AuditService auditService,
     IConfiguration configuration) : ControllerBase
 {
-    public const string CurrentAppVersion = "1.1.0";
+    public const string CurrentAppVersion = "1.2.0";
     private const int CountdownSeconds = 60;
 
     private string UpdatesRoot => Path.GetFullPath(
