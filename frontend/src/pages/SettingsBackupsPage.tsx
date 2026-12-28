@@ -21,10 +21,10 @@ export const SettingsBackupsPage: React.FC = () => {
   const [autoEnabled, setAutoEnabled] = useState(true);
   const [intervalHours, setIntervalHours] = useState(24);
   const [retentionDays, setRetentionDays] = useState(14);
-  const [includeGlb, setIncludeGlb] = useState(true);
   const [running, setRunning] = useState(false);
   const [checking, setChecking] = useState(false);
   const [integrityStatus, setIntegrityStatus] = useState<{ ok: boolean; messages: string[]; checkedAtUtc: string } | null>(null);
+  const [inlineSecondsLeft, setInlineSecondsLeft] = useState<number>(0);
 
   // CI/CD auto-update state
   const [ciAutoCheck, setCiAutoCheck] = useState(true);
@@ -69,9 +69,20 @@ export const SettingsBackupsPage: React.FC = () => {
       setAutoEnabled(settings.autoBackupEnabled);
       setIntervalHours(settings.intervalHours);
       setRetentionDays(settings.retentionDays);
-      setIncludeGlb(settings.includeGlbAssets);
     }
   }, [settings]);
+
+  useEffect(() => {
+    if (!updateCfg?.scheduledApplyAtUtc) {
+      setInlineSecondsLeft(0);
+      return;
+    }
+    const targetMs = new Date(updateCfg.scheduledApplyAtUtc).getTime();
+    const tick = () => setInlineSecondsLeft(Math.max(0, Math.ceil((targetMs - Date.now()) / 1000)));
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [updateCfg?.scheduledApplyAtUtc]);
 
   const handleSave = async () => {
     try {
@@ -79,7 +90,7 @@ export const SettingsBackupsPage: React.FC = () => {
         autoBackupEnabled: autoEnabled,
         intervalHours,
         retentionDays,
-        includeGlbAssets: includeGlb,
+        includeGlbAssets: false,
       });
       qc.invalidateQueries({ queryKey: ['backups', 'settings'] });
       showToast('Настройки бэкапов сохранены.', 'success');
@@ -193,7 +204,15 @@ export const SettingsBackupsPage: React.FC = () => {
             {updateCfg?.scheduledApplyAtUtc && (
               <div className="rounded-xl px-4 py-3 bg-[#fff8e6] border border-[#d6b25e] text-xs text-[#6a4f13] flex flex-wrap items-center justify-between gap-2">
                 <span>
-                  Запланировано обновление <strong>{updateCfg.pendingVersion}</strong> ({updateCfg.pendingFileName}). Перезапуск произойдёт по таймеру.
+                  Запланировано обновление <strong>{updateCfg.pendingVersion}</strong> ({updateCfg.pendingFileName}).{' '}
+                  {inlineSecondsLeft > 0 ? (
+                    <>
+                      Перезапуск через <strong className="tabular-nums">{inlineSecondsLeft} сек.</strong>{' '}
+                      (в {new Date(updateCfg.scheduledApplyAtUtc).toLocaleTimeString('ru-RU')})
+                    </>
+                  ) : (
+                    <strong>Время вышло — выполняется обновление и перезапуск…</strong>
+                  )}
                 </span>
                 <button
                   type="button"
@@ -359,8 +378,8 @@ export const SettingsBackupsPage: React.FC = () => {
           <div className="glass-panel-strong rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h2 className="text-base font-semibold text-[#222926]">Автоматические бэкапы SQLite и .glb</h2>
-                <p className="text-xs text-[#6B7670]">Горячее копирование базы данных через VACUUM INTO и архивация 3D-ассетов</p>
+                <h2 className="text-base font-semibold text-[#3d3f40]">Автоматические бэкапы базы данных</h2>
+                <p className="text-xs text-[#7d8184]">Горячее копирование базы данных и проверка целостности</p>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -388,15 +407,10 @@ export const SettingsBackupsPage: React.FC = () => {
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-              <label className="flex items-center gap-2 text-sm text-[#222926]">
-                <input type="checkbox" checked={autoEnabled} onChange={(e) => setAutoEnabled(e.target.checked)} className="accent-[#6F8F7D]" />
+              <label className="flex items-center gap-2 text-sm text-[#3d3f40] md:col-span-3">
+                <input type="checkbox" checked={autoEnabled} onChange={(e) => setAutoEnabled(e.target.checked)} className="accent-[#7B9E8B]" />
                 Включить автобэкап
               </label>
-              <label className="flex items-center gap-2 text-sm text-[#222926]">
-                <input type="checkbox" checked={includeGlb} onChange={(e) => setIncludeGlb(e.target.checked)} className="accent-[#6F8F7D]" />
-                Включать файлы .glb
-              </label>
-              <div />
               <div>
                 <label className="block text-xs text-[#6B7670] mb-1">Интервал (часов)</label>
                 <input type="number" min={1} max={720} value={intervalHours} onChange={(e) => setIntervalHours(Number(e.target.value))} className="glass-input w-full rounded-xl px-3 py-2 text-sm" />

@@ -258,7 +258,7 @@ public class SystemUpdateController(
         s.PendingVersion = pendingVersion;
         s.PendingFileName = originalName;
         s.ScheduledApplyAtUtc = scheduledAt;
-        s.LastStatus = $"Запланировано обновление ({pendingVersion}) на {scheduledAt:HH:mm:ss} UTC (через {CountdownSeconds} сек.)";
+        s.LastStatus = $"Запланировано обновление ({pendingVersion}) через {CountdownSeconds} сек.";
         s.UpdatedAtUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
 
